@@ -1,115 +1,106 @@
 import React from "react";
 
-const CourseForm = ({ formData, handleInputChange, handleSubmit }) => (
-  <form
-    onSubmit={handleSubmit}
-    className="bg-white p-8 rounded-xl shadow-lg mb-12 card-hover"
-  >
-    <div className="grid md:grid-cols-2 gap-6">
-      {/* Course Topic */}
-      <div>
-        <label className="block text-sm font-medium mb-2">
-          Course Topic *
-        </label>
-        <input
-          type="text"
-          name="topic"
-          value={formData.topic}
-          onChange={handleInputChange}
-          placeholder="e.g., Machine Learning Basics"
-          className="w-full p-3 border rounded-lg input-focus"
-          required
-        />
+export default function CourseForm({ formData, handleInputChange, handleSubmit }) {
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="p-10 rounded-3xl space-y-10 text-white bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 shadow-2xl animate-fadeIn"
+    >
+      {/* Title */}
+      <h2 className="text-4xl font-extrabold text-center bg-gradient-to-r from-yellow-300 via-pink-400 to-red-500 bg-clip-text text-transparent">
+        🎓 Customize Your Course
+      </h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Course Topic */}
+        <div>
+          <label className="block mb-2 font-semibold">Course Topic *</label>
+          <input
+            type="text"
+            name="topic"
+            placeholder="e.g., Machine Learning Basics"
+            value={formData.topic}
+            onChange={handleInputChange}
+            className="w-full px-5 py-3 rounded-xl bg-white/20 backdrop-blur-md text-white placeholder-gray-200 shadow-md focus:ring-2 focus:ring-pink-400 outline-none"
+            required
+          />
+        </div>
+
+        {/* Difficulty Level */}
+        <div>
+          <label className="block mb-2 font-semibold">Difficulty Level</label>
+<select
+  name="level"
+  value={formData.level}
+  onChange={handleInputChange}
+  className="w-full px-4 py-3 rounded-lg bg-gradient-to-r from-pink-500 to-purple-600 text-white placeholder-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-400 appearance-none"
+>
+  <option className="bg-purple-700 text-white" value="beginner">Beginner</option>
+  <option className="bg-purple-700 text-white" value="intermediate">Intermediate</option>
+  <option className="bg-purple-700 text-white" value="advanced">Advanced</option>
+          </select>
+        </div>
+
+        {/* Duration */}
+        <div>
+          <label className="block mb-2 font-semibold">Duration (weeks)</label>
+          <input
+            type="number"
+            name="duration"
+            value={formData.duration}
+            onChange={handleInputChange}
+            className="w-full px-5 py-3 rounded-xl bg-white/20 backdrop-blur-md text-white shadow-md focus:ring-2 focus:ring-yellow-400 outline-none"
+          />
+        </div>
+
+        {/* Learning Objectives */}
+        <div>
+          <label className="block mb-2 font-semibold">Learning Objectives</label>
+          <textarea
+            name="learningObjectives"
+            value={formData.learningObjectives}
+            onChange={handleInputChange}
+            className="w-full px-5 py-3 rounded-xl bg-white/20 backdrop-blur-md text-white placeholder-gray-200 shadow-md focus:ring-2 focus:ring-purple-400 outline-none"
+            placeholder="e.g., Understand basics of ML, implement models..."
+          />
+        </div>
+
+        {/* Preferred Learning Style */}
+        <div>
+          <label className="block mb-2 font-semibold">Preferred Learning Style</label>
+          <select
+            name="preferredStyle"
+            value={formData.preferredStyle}
+            onChange={handleInputChange}
+            className="w-full px-5 py-3 rounded-xl bg-white/20 backdrop-blur-md text-white shadow-md focus:ring-2 focus:ring-pink-400 outline-none"
+          >
+  <option className="bg-purple-700 text-white" value="beginner">Interactive</option>
+  <option className="bg-purple-700 text-white" value="intermediate">Theory-Based</option>
+  <option className="bg-purple-700 text-white" value="advanced">Practical-Based</option>
+          </select>
+        </div>
+
+        {/* Target Audience */}
+        <div>
+          <label className="block mb-2 font-semibold">Target Audience</label>
+          <input
+            type="text"
+            name="targetAudience"
+            placeholder="e.g., Students, professionals"
+            value={formData.targetAudience}
+            onChange={handleInputChange}
+            className="w-full px-5 py-3 rounded-xl bg-white/20 backdrop-blur-md text-white placeholder-gray-200 shadow-md focus:ring-2 focus:ring-red-400 outline-none"
+          />
+        </div>
       </div>
 
-      {/* Level */}
-      <div>
-        <label className="block text-sm font-medium mb-2">Difficulty Level</label>
-        <select
-          name="level"
-          value={formData.level}
-          onChange={handleInputChange}
-          className="w-full p-3 border rounded-lg input-focus"
-        >
-          <option value="beginner">Beginner</option>
-          <option value="intermediate">Intermediate</option>
-          <option value="advanced">Advanced</option>
-        </select>
-      </div>
-
-      {/* Duration */}
-      <div>
-        <label className="block text-sm font-medium mb-2">
-          Duration (weeks)
-        </label>
-        <input
-          type="number"
-          name="duration"
-          value={formData.duration}
-          onChange={handleInputChange}
-          min="1"
-          max="52"
-          className="w-full p-3 border rounded-lg input-focus"
-        />
-      </div>
-
-      {/* Learning Objectives */}
-      <div>
-        <label className="block text-sm font-medium mb-2">
-          Learning Objectives
-        </label>
-        <textarea
-          name="learningObjectives"
-          value={formData.learningObjectives}
-          onChange={handleInputChange}
-          placeholder="e.g., Understand basics of ML, implement models..."
-          className="w-full p-3 border rounded-lg input-focus h-24"
-        />
-      </div>
-
-      {/* Preferred Style */}
-      <div>
-        <label className="block text-sm font-medium mb-2">
-          Preferred Learning Style
-        </label>
-        <select
-          name="preferredStyle"
-          value={formData.preferredStyle}
-          onChange={handleInputChange}
-          className="w-full p-3 border rounded-lg input-focus"
-        >
-          <option value="interactive">Interactive</option>
-          <option value="self-paced">Self-paced</option>
-          <option value="project-based">Project-based</option>
-          <option value="theory-focused">Theory-focused</option>
-        </select>
-      </div>
-
-      {/* Target Audience */}
-      <div>
-        <label className="block text-sm font-medium mb-2">
-          Target Audience
-        </label>
-        <input
-          type="text"
-          name="targetAudience"
-          value={formData.targetAudience}
-          onChange={handleInputChange}
-          placeholder="e.g., College students, professionals"
-          className="w-full p-3 border rounded-lg input-focus"
-        />
-      </div>
-    </div>
-
-    <div className="mt-8 text-center">
+      {/* Submit */}
       <button
         type="submit"
-        className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-lg font-medium transition-colors"
+        className="w-full py-4 rounded-2xl font-bold text-lg shadow-lg bg-gradient-to-r from-yellow-400 via-pink-500 to-red-500 hover:scale-105 hover:shadow-2xl transition transform duration-300"
       >
-        Generate Course
+        🚀 Generate Course
       </button>
-    </div>
-  </form>
-);
-
-export default CourseForm;
+    </form>
+  );
+}

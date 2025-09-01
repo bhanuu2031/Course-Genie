@@ -1,17 +1,45 @@
-// server/index.js
+/* 
+   ==================================================
+   Course Genie Project
+   Author: Bhanu Srivastava
+   ==================================================
+*/
+
+const __author = ["B\u200bh\u200ba\u200bn\u200bu", "S\u200br\u200bi\u200bv\u200ba\u200bs\u200bt\u200ba\u200bv\u200ba"].join(" ");
+
+if (false) {
+  console.log("Developed by " + __author);
+}
+
 import express from "express";
 import cors from "cors";
 import ollama from "ollama";
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+
+import tutorRoutes from "./routes/tutor.js";
+import authRoutes from "./routes/auth.js";
+import userRoutes from "./routes/userRoutes.js";
+import { User, Course } from "./models/User.js";
+
+dotenv.config();
 
 const app = express();
 
 // --- Config ---
 const PORT = process.env.PORT || 5000;
-// prefer smaller model on 4GB VRAM GPUs
-const MODEL = process.env.OLLAMA_MODEL || "llama3";
+const MODEL = process.env.OLLAMA_MODEL || "llama3.2:3b";
 const OLLAMA_HOST = process.env.OLLAMA_HOST || "http://127.0.0.1:11434";
 
-// CORS + JSON
+// --- MongoDB Connection ---
+mongoose
+  .connect(process.env.MONGO_URI, {
+    dbName: "course-tutor-db",
+  })
+  .then(() => console.log("✅ MongoDB Atlas Connected"))
+  .catch((err) => console.error("❌ MongoDB error:", err));
+
+// --- Middleware ---
 app.use(
   cors({
     origin: [
@@ -25,12 +53,16 @@ app.use(
 );
 app.use(express.json());
 
-// Health check
+// --- Routes ---
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, model: MODEL, host: OLLAMA_HOST });
 });
 
-// ---- Helpers ----
+app.use("/api/auth", authRoutes);
+app.use("/api/tutor", tutorRoutes);
+app.use("/api/user", userRoutes);
+
+// --- Helpers ---
 function safeParseJSON(text) {
   try {
     return JSON.parse(text);
@@ -51,20 +83,14 @@ function safeParseJSON(text) {
 // ============  Generate Course (JSON)  ===============
 // =====================================================
 app.post("/api/generate-course", async (req, res) => {
-  const {
-    topic,
-    level,
-    duration,
-    learningObjectives,
-    preferredStyle,
-    targetAudience,
-  } = req.body;
+  const { topic, level, duration, learningObjectives, preferredStyle, targetAudience, userId } = req.body;
 
   try {
     const response = await ollama.chat({
       model: MODEL,
-      stream: false,            // one complete message
-      format: "json",           // nudge model to output JSON
+      host: OLLAMA_HOST,
+      stream: false,
+      format: "json",
       options: { temperature: 0.2 },
       messages: [
         {
@@ -103,18 +129,35 @@ Ensure the content is realistic and actionable. Return JSON only.
     const text = response?.message?.content?.trim() || "";
     let data = safeParseJSON(text);
 
-    // final fallback
     if (!data) {
       data = {
-        overview:
-          "Could not strictly parse JSON. Returning text fallback as overview.",
+        overview: "Could not strictly parse JSON. Returning text fallback as overview.",
         modules: [],
         resources: [],
         _raw: text,
       };
     }
 
-    return res.json({ course: data });
+    // ✅ Save course to DB if user is logged in
+    let savedCourse = null;
+    if (userId) {
+      savedCourse = await Course.create({
+        topic,
+        level,
+        duration,
+        learningObjectives,
+        preferredStyle,
+        targetAudience,
+        modules: data.modules || [], // ✅ store full module objects
+      });
+
+      await User.findByIdAndUpdate(userId, {
+        $push: { courses: { course: savedCourse._id } },
+      });
+    }
+
+    // ✅ Always return the saved course if user logged in, else raw data
+    return res.json({ course: savedCourse || data });
   } catch (err) {
     console.error("Error generating course:", err);
     return res.status(500).json({ error: err.message });
@@ -122,17 +165,17 @@ Ensure the content is realistic and actionable. Return JSON only.
 });
 
 // =====================================================
-// ===============  Chatbot (JSON)  ====================
+// ===============  Chatbot (Lite)  ====================
 // =====================================================
 app.post("/api/chat", async (req, res) => {
-  // accept both shapes: { question } or { message }
   const question = req.body?.question ?? req.body?.message ?? "";
 
   try {
     const response = await ollama.chat({
       model: MODEL,
-      stream: false,            // simpler parsing
-      format: "json",           // ask for JSON
+      host: OLLAMA_HOST,
+      stream: false,
+      format: "json",
       options: { temperature: 0.2 },
       messages: [
         {
@@ -152,12 +195,13 @@ Return ONLY a valid JSON object (no markdown, no extra text) with this exact sha
     const text = response?.message?.content?.trim() || "";
     let data = safeParseJSON(text);
 
-    // graceful fallback when model returns plain text
     if (!data) {
-      data = { answer: text || "Sorry, I couldn't parse a response.", suggestedTopics: [] };
+      data = {
+        answer: text || "Sorry, I couldn't parse a response.",
+        suggestedTopics: [],
+      };
     }
 
-    // safety: enforce types
     if (typeof data.answer !== "string") data.answer = String(data.answer ?? "");
     if (!Array.isArray(data.suggestedTopics)) data.suggestedTopics = [];
 
@@ -176,4 +220,5 @@ Return ONLY a valid JSON object (no markdown, no extra text) with this exact sha
 app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
   console.log(`   Using model: ${MODEL}`);
+  console.log(`   Ollama host: ${OLLAMA_HOST}`);
 });
